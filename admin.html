@@ -94,6 +94,7 @@ select{background:#0b0f15;border:1px solid #303744;color:var(--text);border-radi
 </div></div>
 <script>
 const PB='https://eldvsheulvytnpivajej.pocketstack.host';
+const PUBLIC_APP='https://4mm1r19cjqksr.doubao.link/app/app_17jxvnyj29n';
 const ADMIN_EMAIL='eldvsheulvytnpivajej@pocketstack.local';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -137,7 +138,7 @@ async function load(){
   renderTasks(); renderFilters(); renderTable();
 }
 function fmt(v){if(!v)return '—'; const d=new Date(v); if(isNaN(d))return String(v); return d.toLocaleString('zh-CN',{hour12:false})}
-function taskLink(t){const base=location.origin+location.pathname.replace(/[^/]*$/,'');return base+'?task='+encodeURIComponent(t.task_id)}
+function taskLink(t){return PUBLIC_APP+'?task='+encodeURIComponent(t.task_id)}
 function renderTasks(){
   $('#taskList').innerHTML=tasks.map(t=>{
     const ts=subs.filter(s=>s.task===t.id);
@@ -234,5 +235,6 @@ if(token){showAdmin();load().catch(e=>{token='';sessionStorage.removeItem('vsear
 </script>
 </body>
 </html>
+
 
 
