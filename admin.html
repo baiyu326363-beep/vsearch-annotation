@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>标注管理后台</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d11;--panel:#141820;--line:#2a303b;--text:#eef2f8;--muted:#9aa6b6;--gold:#e7b84b;--green:#6ad19a;--red:#ef7c7c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:20px;margin:0 0 2px}.sub{color:var(--muted);font-size:12px}
+.hide{display:none!important}
+.login{max-width:420px;margin:10vh auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.login h2{font-size:18px;margin:0 0 12px}.login input{width:100%;background:#0b0f15;border:1px solid #303744;color:var(--text);border-radius:9px;padding:10px;margin:6px 0;font-size:14px}
+.btn{border:1px solid #3a4350;background:#1b222c;color:#e8eef8;border-radius:9px;padding:8px 11px;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn.primary{border-color:#a97c2d;background:#302412;color:#ffe2a1}.btn.green{border-color:#3b7d5b;background:#13251c;color:#bff3d4}.btn.red{border-color:#8a4444;background:#2a1717;color:#ffc4c4}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+@media(min-width:720px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat .n{font-size:26px;font-weight:800;color:#ffe2a1;line-height:1.1}.stat .l{font-size:12px;color:var(--muted);margin-top:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
+.panel h3{font-size:15px;margin:0 0 9px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tasks{display:grid;gap:8px}
+.task{border:1px solid #252b35;background:#10141b;border-radius:10px;padding:10px}
+.task-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.task-title{font-weight:700}.task-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.task .btns{display:flex;gap:5px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}
+th,td{padding:7px 8px;border-bottom:1px solid #252b35;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:#141820;z-index:1}
+td.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#9aa6b6}
+td .name{color:#eef2f8;font-weight:700}
+.tablewrap{overflow:auto;max-height:62vh;border:1px solid #252b35;border-radius:9px}
+.toolbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+select{background:#0b0f15;border:1px solid #303744;color:var(--text);border-radius:8px;padding:7px 9px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.sheet{width:min(700px,100%);max-height:86vh;background:#121720;border:1px solid #2a303b;border-radius:14px;padding:16px;overflow:auto}
+.sheet h3{margin:0 0 8px;font-size:17px}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.answer{border:1px solid #252b35;border-radius:8px;padding:6px 8px;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.answer b{color:#ffe2a1}.empty{color:var(--muted);padding:16px;text-align:center}
+@media(max-width:600px){.answers{grid-template-columns:1fr}.top{align-items:flex-start}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login">
+  <h2>标注管理后台</h2>
+  <div class="sub">只有管理员账号能进入。标注员只能用公开填写页提交，看不到这里的数据。</div>
+  <input id="password" type="password" placeholder="管理员密码" autocomplete="current-password">
+  <button class="btn primary" id="loginBtn" style="width:100%;margin-top:8px">登录</button>
+  <div id="loginMsg" class="sub" style="margin-top:10px"></div>
+</div>
+<div id="adminView" class="wrap hide">
+  <div class="top">
+    <div><h1>标注管理后台</h1><div class="sub" id="who">已登录</div></div>
+    <div class="actions">
+      <button class="btn green" id="exportBtn">导出全部 CSV</button>
+      <button class="btn" id="exportLatestBtn">导出每人最新 CSV</button>
+      <button class="btn" id="refreshBtn">刷新</button>
+      <button class="btn red" id="logoutBtn">退出</button>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="sSubs">0</div><div class="l">提交总数</div></div>
+    <div class="stat"><div class="n" id="sPeople">0</div><div class="l">贡献者</div></div>
+    <div class="stat"><div class="n" id="sTasks">0</div><div class="l">任务</div></div>
+    <div class="stat"><div class="n" id="sLatest">—</div><div class="l">最近提交</div></div>
+  </div>
+  <div class="panel">
+    <h3>任务与提交链接</h3>
+    <div class="tasks" id="taskList"></div>
+  </div>
+  <div class="panel">
+    <h3>提交记录 <span class="sub" id="tableHint"></span></h3>
+    <div class="toolbar">
+      <select id="taskFilter"><option value="">全部任务</option></select>
+      <select id="sortFilter"><option value="new">最新在前</option><option value="old">最早在前</option></select>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>提交时间</th><th>任务</th><th>标注员</th><th>已填</th><th>贡献者 ID</th><th>操作</th></tr></thead>
+      <tbody id="subTable"></tbody>
+    </table></div>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="sheet">
+  <h3 id="modalTitle">提交详情</h3>
+  <div id="modalBody"></div>
+  <div style="margin-top:12px"><button class="btn" id="closeModal">关闭</button></div>
+</div></div>
+<script>
+const PB='https://eldvsheulvytnpivajej.pocketstack.host';
+const ADMIN_EMAIL='eldvsheulvytnpivajej@pocketstack.local';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=sessionStorage.getItem('vsearch_admin_token')||'';
+let tasks=[], subs=[], items=[], currentTask='all';
+const TYPES={composition:'构图',shape:'形状',dedupe:'查重'};
+async function api(path, opts={}){
+  const headers={'Content-Type':'application/json',...(opts.headers||{})};
+  if(token) headers.Authorization=token;
+  const r=await fetch(PB+path,{...opts,headers});
+  if(!r.ok) throw new Error((await r.text())||r.status);
+  return r.json();
+}
+function showLogin(){ $('#loginView').classList.remove('hide'); $('#adminView').classList.add('hide'); }
+function showAdmin(){ $('#loginView').classList.add('hide'); $('#adminView').classList.remove('hide'); }
+async function login(){
+  const email=ADMIN_EMAIL, password=$('#password').value;
+  if(!password){$('#loginMsg').textContent='请输入管理员密码';return}
+  $('#loginBtn').disabled=true; $('#loginMsg').textContent='登录中…';
+  try{
+    const r=await api('/api/collections/_superusers/auth-with-password',{method:'POST',body:JSON.stringify({identity:email,password})});
+    token=r.token; sessionStorage.setItem('vsearch_admin_token',token);
+    $('#who').textContent='已登录：管理员';
+    showAdmin(); await load();
+  }catch(e){$('#loginMsg').textContent='登录失败：'+e.message}
+  finally{$('#loginBtn').disabled=false}
+}
+async function load(){
+  const [t,s,i]=await Promise.all([
+    api('/api/collections/tasks/records?perPage=200&sort=-created'),
+    api('/api/collections/submissions/records?perPage=500&sort=-created'),
+    api('/api/collections/items/records?perPage=500&sort=order')
+  ]);
+  tasks=t.items||[]; subs=s.items||[]; items=i.items||[];
+  const taskById=Object.fromEntries(tasks.map(x=>[x.id,x]));
+  subs=subs.map(x=>({...x,_task:taskById[x.task]||null}));
+  $('#sSubs').textContent=subs.length;
+  $('#sPeople').textContent=new Set(subs.map(x=>x.contributor)).size;
+  $('#sTasks').textContent=tasks.length;
+  $('#sLatest').textContent=subs[0]?fmt(subs[0].created).slice(5,16):'—';
+  renderTasks(); renderFilters(); renderTable();
+}
+function fmt(v){if(!v)return '—'; const d=new Date(v); if(isNaN(d))return String(v); return d.toLocaleString('zh-CN',{hour12:false})}
+function taskLink(t){const base=location.origin+location.pathname.replace(/[^/]*$/,'');return base+'?task='+encodeURIComponent(t.task_id)}
+function renderTasks(){
+  $('#taskList').innerHTML=tasks.map(t=>{
+    const ts=subs.filter(s=>s.task===t.id);
+    const people=new Set(ts.map(s=>s.contributor)).size;
+    return `<div class="task"><div class="task-head"><div><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(t.task_id)} · ${t.active?'进行中':'已停用'} · ${ts.length} 条提交 · ${people} 人</div></div><div class="btns"><button class="btn" data-sum="${esc(t.id)}">查看汇总</button><button class="btn" data-copy="${esc(taskLink(t))}">复制填写链接</button><button class="btn" data-open="${esc(taskLink(t))}">打开填写页</button></div></div></div>`;
+  }).join('')||'<div class="empty">还没有任务</div>';
+  $$('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy));
+  $$('[data-open]').forEach(b=>b.onclick=()=>window.open(b.dataset.open,'_blank'));
+  $$('[data-sum]').forEach(b=>b.onclick=()=>showSummary(b.dataset.sum));
+}
+function renderFilters(){
+  const sel=$('#taskFilter');
+  sel.innerHTML='<option value="">全部任务</option>'+tasks.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('');
+  sel.onchange=()=>{currentTask=sel.value||'all';renderTable()};
+  $('#sortFilter').onchange=renderTable;
+}
+function visibleSubs(){
+  let arr=subs.filter(s=>currentTask==='all'||s.task===currentTask);
+  arr.sort((a,b)=>($('#sortFilter').value==='old'?1:-1)*(a.created<b.created?-1:1));
+  return arr;
+}
+function renderTable(){
+  const rows=visibleSubs();
+  $('#tableHint').textContent=`${rows.length} / ${subs.length} 条`;
+  $('#subTable').innerHTML=rows.map(s=>{
+    const tid=s._task?s._task.task_id:s.task;
+    const count=Object.keys(s.answers||{}).length;
+    return `<tr><td>${fmt(s.created)}</td><td>${esc(tid)}</td><td><span class="name">${esc(s.display_name||'未填名字')}</span></td><td>${count}</td><td class="mono">${esc(s.contributor)}</td><td><button class="btn" data-view="${esc(s.id)}">查看</button> <button class="btn red" data-del="${esc(s.id)}">删除</button></td></tr>`;
+  }).join('')||'<tr><td colspan="6" class="empty">还没有提交</td></tr>';
+  $$('[data-view]').forEach(b=>b.onclick=()=>showSubmission(b.dataset.view));
+  $$('[data-del]').forEach(b=>b.onclick=()=>delSubmission(b.dataset.del));
+}
+function showSummary(taskId){
+  const t=tasks.find(x=>x.id===taskId); if(!t)return;
+  const its=items.filter(i=>i.task===taskId);
+  const ts=subs.filter(s=>s.task===taskId);
+  const counts={};
+  its.forEach(i=>counts[i.group_id]={A:0,B:0,C:0,X:0});
+  ts.forEach(s=>Object.entries(s.answers||{}).forEach(([g,cs])=>(cs||[]).forEach(c=>{if(counts[g]&&counts[g][c]!=null)counts[g][c]++})));
+  $('#modalTitle').textContent=`汇总 · ${t.title}`;
+  $('#modalBody').innerHTML=`<div class="sub">${ts.length} 条提交 · ${new Set(ts.map(s=>s.contributor)).size} 人 · ${its.length} 组</div><div class="answers" style="margin-top:10px">${its.map(i=>{const c=counts[i.group_id]; const total=Object.values(c).reduce((a,b)=>a+b,0); return `<div class="answer"><b>${esc(i.group_id)}</b><span>A ${c.A} · B ${c.B} · C ${c.C} · X ${c.X}${total?` · 共 ${total}`:''}</span></div>`}).join('')}</div>`;
+  $('#modal').classList.add('open');
+}
+function showSubmission(id){
+  const s=subs.find(x=>x.id===id); if(!s)return;
+  const task=s._task;
+  const its=items.filter(i=>i.task===s.task);
+  const byGroup=Object.fromEntries(its.map(i=>[i.group_id,i]));
+  $('#modalTitle').textContent=`${s.display_name||'未填名字'} · ${task?task.title:''}`;
+  const ans=Object.entries(s.answers||{}).map(([gid,choices])=>{
+    const it=byGroup[gid];
+    const desc=(it?.options||[]).filter(o=>choices.includes(o.value)).map(o=>o.value+(o.desc?' '+o.desc:'')).join(' / ');
+    return `<div class="answer"><b>${esc(gid)}</b><span>${esc(desc||choices.join('+'))}</span></div>`;
+  }).join('');
+  $('#modalBody').innerHTML=`<div class="sub">提交：${fmt(s.created)} · 贡献者：<span class="mono">${esc(s.contributor)}</span> · 已填 ${Object.keys(s.answers||{}).length}/${its.length}</div><div class="answers" style="margin-top:10px">${ans||'<div class="empty">没有答案</div>'}</div>`;
+  $('#modal').classList.add('open');
+}
+async function delSubmission(id){
+  if(!confirm('删除这条提交？此操作不可恢复。'))return;
+  try{await api('/api/collections/submissions/records/'+id,{method:'DELETE'}); await load()}catch(e){alert('删除失败：'+e.message)}
+}
+function csv(rows){
+  const groups=[...new Set(items.map(i=>i.group_id))].sort();
+  const head=['提交时间','任务','标注员','贡献者ID',...groups];
+  const lines=[head.join(',')];
+  rows.forEach(s=>{
+    const a=s.answers||{};
+    lines.push([fmt(s.created),s._task?s._task.task_id:s.task,s.display_name||'',s.contributor,...groups.map(g=>(a[g]||[]).join('+'))].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','));
+  });
+  return '\ufeff'+lines.join('\r\n');
+}
+function download(name,text){
+  const blob=new Blob([text],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function exportAll(){const rows=visibleSubs();download('vsearch_submissions_'+new Date().toISOString().slice(0,10)+'.csv',csv(rows))}
+function exportLatest(){
+  const map=new Map();
+  visibleSubs().slice().sort((a,b)=>a.created<b.created?-1:1).forEach(s=>map.set(s.contributor,s));
+  download('vsearch_latest_per_person_'+new Date().toISOString().slice(0,10)+'.csv',csv([...map.values()]));
+}
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);alert('已复制填写链接：\n'+text)}catch(e){prompt('复制这个链接发给别人：',text)}
+}
+$('#loginBtn').onclick=login;
+$('#password').onkeydown=e=>{if(e.key==='Enter')login()};
+$('#logoutBtn').onclick=()=>{token='';sessionStorage.removeItem('vsearch_admin_token');showLogin()};
+$('#refreshBtn').onclick=()=>load().catch(e=>alert('刷新失败：'+e.message));
+$('#exportBtn').onclick=exportAll;
+$('#exportLatestBtn').onclick=exportLatest;
+$('#closeModal').onclick=()=>$('#modal').classList.remove('open');
+$('#modal').onclick=e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('open')};
+if(token){showAdmin();load().catch(e=>{token='';sessionStorage.removeItem('vsearch_admin_token');showLogin();$('#loginMsg').textContent='登录已过期，请重新登录'})}else showLogin();
+</script>
+</body>
+</html>
+
+

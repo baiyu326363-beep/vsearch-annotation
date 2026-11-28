@@ -227,7 +227,7 @@ function applyFilter(){
 $$('.tab').forEach(b=>b.onclick=()=>{filter=b.dataset.tab; $$('.tab').forEach(x=>x.classList.toggle('on',x===b)); applyFilter()});
 $('#onlyPending').onclick=e=>{onlyPending=!onlyPending;e.currentTarget.classList.toggle('on',onlyPending);applyFilter()};
 $('#jumpNext').onclick=()=>{const next=$$('.card').find(c=>c.dataset.status!=='done'&&!c.classList.contains('empty')); if(next) next.scrollIntoView({behavior:'smooth',block:'start'}); else alert('全部已填')};
-$('#dupDefault').onclick=()=>{if(!confirm('把查重组都设为 A+B（同图/严格重复 + 连拍相似，不合并）？之后可逐组改。'))return; items.filter(it=>it.type==='dedupe').forEach(it=>answers[it.group_id]=['A','B']); save(); refresh(); applyFilter()};}
+$('#dupDefault').onclick=()=>{if(!confirm('把查重组都设为 A+B（同图/严格重复 + 连拍相似，不合并）？之后可逐组改。'))return; items.filter(it=>it.type==='dedupe').forEach(it=>answers[it.group_id]=['A','B']); save(); refresh(); applyFilter()};
 $('#displayName').oninput=()=>localStorage.setItem('vsearch_display_name',$('#displayName').value.trim());
 $('#clearAll').onclick=()=>{if(!confirm('清空本机保存的答案？'))return; answers={}; save(); refresh(); applyFilter()};
 function resultText(){
@@ -263,3 +263,5 @@ loadTasks().catch(e=>{$('#sections').innerHTML=`<div class="loading">加载失�
 </script>
 </body>
 </html>
+
+
