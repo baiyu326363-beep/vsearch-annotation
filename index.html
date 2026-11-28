@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d11">
+<title>视觉检索人工校准</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0b0d11; --panel:#141820; --panel2:#10141b; --line:#2a303b;
+  --text:#eef2f8; --muted:#9aa6b6; --gold:#e7b84b; --green:#6ad19a; --red:#ef7c7c;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; padding:0; background:var(--bg); color:var(--text); }
+body { overflow-x:hidden; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; font-size:14px; line-height:1.45; }
+.top { position:sticky; top:0; z-index:20; background:rgba(11,13,17,.95); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); padding:10px 14px 8px; }
+h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+.sub { color:var(--muted); font-size:12px; margin-top:2px; }
+.pbar { height:5px; background:#202632; border-radius:99px; margin:9px 0 7px; overflow:hidden; }
+.pfill { height:100%; width:0; background:linear-gradient(90deg,#d9a63b,#6ad19a); transition:width .18s; }
+.tools { display:flex; align-items:center; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+.tools::-webkit-scrollbar { display:none; }
+.tab,.mini { flex:0 0 auto; border:1px solid var(--line); background:#171c25; color:var(--muted); border-radius:999px; padding:7px 11px; font-size:12px; cursor:pointer; white-space:nowrap; }
+.tab.on { border-color:#c79632; color:#ffe2a1; background:#2a2113; }
+.mini.on { border-color:#3b7d5b; color:#bff3d4; background:#13251c; }
+.mini.gold { border-color:#8a6829; color:#ffe2a1; background:#2a2113; }
+main { width:auto; max-width:min(1180px, calc(100vw - 24px)); margin:0 auto; padding:12px 12px 96px; }
+.legend { border:1px solid var(--line); background:var(--panel2); border-radius:12px; padding:10px 12px; color:var(--muted); font-size:12px; margin:2px 0 12px; }
+.legend b { color:var(--text); }
+.identity { display:flex; gap:8px; align-items:center; margin:10px 0 2px; flex-wrap:wrap; }
+.identity input { flex:1; min-width:160px; background:#0b0f15; border:1px solid #303744; color:var(--text); border-radius:9px; padding:9px 10px; font-size:13px; }
+.identity select { background:#0b0f15; border:1px solid #303744; color:var(--text); border-radius:9px; padding:9px 10px; font-size:13px; }
+.sec-title { display:flex; justify-content:space-between; align-items:center; margin:18px 2px 10px; color:var(--muted); font-size:12px; letter-spacing:.08em; }
+.cards { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+@media(min-width:720px) { .cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:719px) {
+  .cards, .legend, .sec-title { width:100%; max-width:360px; margin-left:auto; margin-right:auto; }
+  .sec-title { margin-top:18px; margin-bottom:10px; }
+}
+.card { min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; scroll-margin-top:150px; }
+.card.t-comp { border-top:3px solid #b8882c; }
+.card.t-shape { border-top:3px solid #3f7fae; }
+.card.t-dup { border-top:3px solid #3d8c63; }
+.card.done { border-color:#3b7d5b; }
+.card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.gid { font-weight:800; font-size:16px; color:var(--gold); margin-right:7px; }
+.badge { font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 7px; }
+.state { font-size:11px; color:var(--muted); }
+.card.done .state { color:var(--green); }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; min-width:0; }
+@media(min-width:720px) { .grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+figure { min-width:0; margin:0; background:#06070a; border:1px solid #252b35; border-radius:9px; overflow:hidden; }
+figure.q { border-color:#9b762d; }
+img { display:block; width:100%; max-width:100%; aspect-ratio:4/3; object-fit:contain; background:#06070a; }
+figcaption { padding:4px 6px 5px; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+figcaption b { color:#dfe6f1; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+.chip { position:relative; display:inline-flex; align-items:center; gap:5px; border:1px solid #303744; background:#121720; border-radius:9px; padding:7px 9px; cursor:pointer; user-select:none; }
+.chip input { position:absolute; opacity:0; pointer-events:none; }
+.chip .letter { font-weight:800; font-size:14px; color:#dfe6f1; }
+.chip .desc { font-size:11px; color:var(--muted); }
+.chip.on { border-color:#c79632; background:#2b2214; }
+.chip.on .letter { color:#ffe2a1; }
+.chip-x.on { border-color:#9a4c4c; background:#2b1717; }
+.chip-x.on .letter { color:#ffc4c4; }
+.note { color:#7f8b9b; font-size:10.5px; margin-top:7px; }
+.empty { display:none; }
+.footer { position:fixed; left:0; right:0; bottom:0; z-index:30; background:rgba(11,13,17,.97); backdrop-filter:blur(12px); border-top:1px solid var(--line); padding:8px 12px calc(8px + env(safe-area-inset-bottom)); }
+.footer-inner { max-width:1180px; margin:0 auto; display:flex; gap:7px; align-items:center; }
+.footer .grow { flex:1; min-width:0; color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.btn { border:1px solid #3a4350; background:#1b222c; color:#e8eef8; border-radius:10px; padding:9px 12px; font-size:13px; cursor:pointer; white-space:nowrap; }
+.btn.primary { border-color:#a97c2d; background:#302412; color:#ffe2a1; }
+.btn.green { border-color:#3b7d5b; background:#13251c; color:#bff3d4; }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+.modal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; padding:18px; }
+.modal.open { display:flex; }
+.sheet { width:min(520px,100%); max-height:86vh; background:#121720; border:1px solid #2a303b; border-radius:16px; padding:16px; overflow:auto; }
+.sheet h2 { font-size:17px; margin:0 0 8px; }
+.hint { color:var(--muted); font-size:12px; margin:4px 0 10px; }
+.sheet textarea { width:100%; min-height:180px; background:#0b0f15; color:#dce6f4; border:1px solid #2a303b; border-radius:10px; padding:10px; font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; resize:vertical; }
+.loading { color:var(--muted); padding:30px 10px; text-align:center; }
+@media(max-width:420px) { .footer .grow { display:none; } .btn { padding:9px 10px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px">
+    <div><h1 id="taskTitle">视觉检索人工校准</h1><div class="sub" id="taskSub">正在加载任务…</div></div>
+    <div id="progText" style="font-size:12px;color:#9aa6b6;flex:0 0 auto">0/0</div>
+  </div>
+  <div class="pbar"><div class="pfill" id="pfill"></div></div>
+  <div class="tools">
+    <button class="tab on" data-tab="all">全部</button>
+    <button class="tab" data-tab="composition">构图</button>
+    <button class="tab" data-tab="shape">形状</button>
+    <button class="tab" data-tab="dedupe">查重</button>
+    <button class="mini" id="onlyPending">只看未填</button>
+    <button class="mini gold" id="dupDefault">查重组默认 A+B</button>
+    <button class="mini" id="jumpNext">跳到未填</button>
+  </div>
+</div>
+<main>
+  <div class="identity">
+    <input id="displayName" maxlength="40" placeholder="填写你的名字或代号（提交时必填）">
+    <select id="taskSelect" style="display:none"></select>
+  </div>
+  <div class="legend" id="instructions">构图/形状勾选所有“像 Q”的候选，可多选；都不像勾 X。查重：A=同图/严格重复，B=连拍相似（只归类不合并），C=无关；成立的都勾，可 A+B 同选。</div>
+  <div id="sections"><div class="loading">加载中…</div></div>
+  <div style="height:10px"></div>
+  <button class="btn" id="clearAll" style="margin:16px 0 6px">清空本机答案</button>
+</main>
+<div class="footer"><div class="footer-inner">
+  <div class="grow" id="saveHint">答案自动保存在本机</div>
+  <button class="btn" id="previewBtn">查看结果</button>
+  <button class="btn primary" id="submitBtn">提交</button>
+</div></div>
+<div class="modal" id="modal"><div class="sheet">
+  <h2 id="modalTitle">结果</h2>
+  <div class="hint" id="modalHint"></div>
+  <textarea id="modalText" readonly></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+    <button class="btn green" id="copyBtn">复制</button>
+    <button class="btn" id="closeModal">关闭</button>
+  </div>
+</div></div>
+<script>
+const PB='https://eldvsheulvytnpivajej.pocketstack.host';
+const $=(s)=>document.querySelector(s);
+const $$=(s)=>[...document.querySelectorAll(s)];
+const TYPES={composition:'构图',shape:'形状',dedupe:'查重'};
+const CLASS={composition:'t-comp',shape:'t-shape',dedupe:'t-dup'};
+let tasks=[], task=null, items=[], filter='all', onlyPending=false, submitted=false;
+let contributor=localStorage.getItem('vsearch_contributor');
+if(!contributor){ contributor=(crypto.randomUUID?crypto.randomUUID():('c-'+Date.now()+'-'+Math.random().toString(16).slice(2))); localStorage.setItem('vsearch_contributor',contributor); }
+const ansKey=()=>'vsearch_answers_'+(task?task.task_id:'none')+'_'+contributor;
+let answers={};
+try{answers=JSON.parse(localStorage.getItem(ansKey())||'{}')}catch(e){answers={}}
+function save(){localStorage.setItem(ansKey(),JSON.stringify(answers)); localStorage.setItem('vsearch_display_name', $('#displayName').value.trim());}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function choices(gid){return answers[gid]||[]}
+function done(gid){return choices(gid).length>0}
+
+async function api(path){const r=await fetch(PB+path,{headers:{'Accept':'application/json'}}); if(!r.ok) throw new Error(await r.text()); return r.json()}
+async function loadTasks(){
+  const data=await api('/api/collections/tasks/records?perPage=50&sort=-created&filter='+encodeURIComponent('(active=true)'));
+  tasks=data.items||[];
+  if(!tasks.length) throw new Error('没有可用的标注任务');
+  const q=new URLSearchParams(location.search).get('task');
+  task=tasks.find(t=>t.task_id===q||t.id===q)||tasks[0];
+  $('#taskTitle').textContent=task.title;
+  $('#taskSub').textContent=task.description||'正在加载…';
+  $('#instructions').innerHTML='<b>怎么填：</b>'+esc(task.instructions||'');
+  if(tasks.length>1){
+    const sel=$('#taskSelect'); sel.style.display=''; sel.innerHTML=tasks.map(t=>`<option value="${esc(t.task_id)}" ${t.id===task.id?'selected':''}>${esc(t.title)}</option>`).join('');
+    sel.onchange=()=>{location.search='?task='+encodeURIComponent(sel.value)};
+  }
+  const idata=await api('/api/collections/items/records?perPage=200&sort=order&filter='+encodeURIComponent(`(task='${task.id}')`));
+  items=idata.items||[];
+  if(!items.length) throw new Error('任务没有条目');
+  $('#taskSub').textContent=(task.description||'')+' · 共 '+items.length+' 组';
+  // reload local answers for this task/contributor
+  try{answers=JSON.parse(localStorage.getItem(ansKey())||'{}')}catch(e){answers={}}
+  submitted=localStorage.getItem('vsearch_submitted_'+task.task_id+'_'+contributor)==='1';
+  $('#displayName').value=localStorage.getItem('vsearch_display_name')||'';
+  render();
+}
+function render(){
+  const secs={composition:[],shape:[],dedupe:[]};
+  items.forEach(it=>secs[it.type]&&secs[it.type].push(it));
+  $('#sections').innerHTML=Object.entries(secs).map(([typ,arr])=>{
+    if(!arr.length) return '';
+    return `<div class="sec-title" data-type="${typ}"><span>${TYPES[typ]} ${typ.toUpperCase()}</span><span>${arr.length} 组</span></div><div class="cards" data-type="${typ}">${arr.map(cardHTML).join('')}</div>`;
+  }).join('');
+  $$('#sections input[type=checkbox]').forEach(inp=>inp.addEventListener('change',onChange));
+  refresh();
+}
+function cardHTML(it){
+  const gid=it.group_id, typ=it.type, c=choices(gid);
+  const chips=(it.options||[]).map(o=>`<label class="chip ${o.value==='X'?'chip-x':''}"><input type="checkbox" name="${esc(gid)}" value="${esc(o.value)}" ${c.includes(o.value)?'checked':''}><span class="letter">${esc(o.label||o.value)}</span>${o.desc?`<span class="desc">${esc(o.desc)}</span>`:''}</label>`).join('');
+  return `<article class="card ${CLASS[typ]}" id="card-${esc(gid)}" data-group="${esc(gid)}" data-type="${esc(typ)}" data-status="${c.length?'done':'pending'}">
+  <header class="card-head"><div><span class="gid">${esc(gid)}</span><span class="badge">${TYPES[typ]||esc(typ)}</span></div><span class="state">${c.length?'已填：'+c.join('+'):'未填'}</span></header>
+  <div class="grid">
+    <figure class="q"><img src="${esc(it.query)}" loading="lazy" alt="${esc(gid)} Q"><figcaption><b>Q</b> 查询</figcaption></figure>
+    <figure><img src="${esc(it.a)}" loading="lazy" alt="${esc(gid)} A"><figcaption><b>A</b> ${typ==='dedupe'?'同图/副本':'A'}</figcaption></figure>
+    <figure><img src="${esc(it.b)}" loading="lazy" alt="${esc(gid)} B"><figcaption><b>B</b> ${typ==='dedupe'?'连拍·相似':'B'}</figcaption></figure>
+    <figure><img src="${esc(it.c)}" loading="lazy" alt="${esc(gid)} C"><figcaption><b>C</b> ${typ==='dedupe'?'无关图':'C'}</figcaption></figure>
+  </div>
+  <div class="chips">${chips}</div>
+  <div class="note">${typ==='dedupe'?'勾选所有成立的项；A+B 可同时勾选。B 是连拍相似重复，只归类不合并。':'可多选：多个候选都像就都勾；都不像勾 X。'}</div>
+</article>`;
+}
+function onChange(e){
+  const inp=e.target, card=inp.closest('.card'), gid=card.dataset.group;
+  let c=new Set(choices(gid));
+  if(inp.value==='X'&&inp.checked) c=new Set(['X']);
+  else if(inp.value!=='X'&&inp.checked){c.delete('X');c.add(inp.value)}
+  else c.delete(inp.value);
+  if(c.size) answers[gid]=[...c]; else delete answers[gid];
+  save(); updateCard(card); refresh(); applyFilter();
+}
+function updateCard(card){
+  const gid=card.dataset.group,c=choices(gid);
+  card.querySelectorAll('input[type=checkbox]').forEach(inp=>{inp.checked=c.includes(inp.value); inp.closest('.chip').classList.toggle('on',inp.checked)});
+  card.dataset.status=c.length?'done':'pending'; card.classList.toggle('done',!!c.length);
+  card.querySelector('.state').textContent=c.length?'已填：'+c.join('+'):'未填';
+}
+function refresh(){
+  $$('.card').forEach(updateCard);
+  const total=items.length, n=items.filter(it=>done(it.group_id)).length;
+  $('#progText').textContent=n+'/'+total;
+  $('#pfill').style.width=(total?n/total*100:0)+'%';
+  $('#saveHint').textContent=submitted?'已提交，可修改后重新提交':(n?`已填 ${n} 组，自动保存`:'答案自动保存在本机');
+  $('#submitBtn').textContent=submitted?'重新提交':'提交';
+}
+function applyFilter(){
+  $$('.card').forEach(card=>{
+    const typeOK=filter==='all'||card.dataset.type===filter;
+    const pendingOK=!onlyPending||card.dataset.status!=='done';
+    card.classList.toggle('empty',!(typeOK&&pendingOK));
+  });
+  $$('.sec-title').forEach(el=>{
+    const type=el.dataset.type, cards=$$('.cards[data-type="'+type+'"] .card');
+    el.style.display=(filter==='all'||filter===type)&&cards.some(c=>!c.classList.contains('empty'))?'flex':'none';
+  });
+}
+$$('.tab').forEach(b=>b.onclick=()=>{filter=b.dataset.tab; $$('.tab').forEach(x=>x.classList.toggle('on',x===b)); applyFilter()});
+$('#onlyPending').onclick=e=>{onlyPending=!onlyPending;e.currentTarget.classList.toggle('on',onlyPending);applyFilter()};
+$('#jumpNext').onclick=()=>{const next=$$('.card').find(c=>c.dataset.status!=='done'&&!c.classList.contains('empty')); if(next) next.scrollIntoView({behavior:'smooth',block:'start'}); else alert('全部已填')};
+$('#dupDefault').onclick=()=>{if(!confirm('把查重组都设为 A+B（同图/严格重复 + 连拍相似，不合并）？之后可逐组改。'))return; items.filter(it=>it.type==='dedupe').forEach(it=>answers[it.group_id]=['A','B']); save(); refresh(); applyFilter()};}
+$('#displayName').oninput=()=>localStorage.setItem('vsearch_display_name',$('#displayName').value.trim());
+$('#clearAll').onclick=()=>{if(!confirm('清空本机保存的答案？'))return; answers={}; save(); refresh(); applyFilter()};
+function resultText(){
+  let out=[];
+  for(const typ of ['composition','shape','dedupe']){
+    out.push('【'+TYPES[typ]+'】');
+    items.filter(it=>it.type===typ).forEach(it=>out.push(it.group_id+':'+(choices(it.group_id).join('+')||'—')));
+    out.push('');
+  }
+  return out.join('\n');
+}
+$('#previewBtn').onclick=()=>{$('#modalTitle').textContent='当前结果'; $('#modalHint').textContent='提交后管理员可在后台看到；这里也可以复制留底。'; $('#modalText').value=resultText(); $('#modal').classList.add('open')};
+$('#closeModal').onclick=()=>$('#modal').classList.remove('open');
+$('#modal').onclick=e=>{if(e.target.id==='modal')e.currentTarget.classList.remove('open')};
+$('#copyBtn').onclick=async()=>{const t=$('#modalText');t.select();t.setSelectionRange(0,99999);try{await navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}const b=$('#copyBtn');const old=b.textContent;b.textContent='已复制';setTimeout(()=>b.textContent=old,1200)};
+$('#submitBtn').onclick=async()=>{
+  const name=$('#displayName').value.trim();
+  if(!name){alert('请先填写名字或代号');$('#displayName').focus();return}
+  const total=items.length, n=items.filter(it=>done(it.group_id)).length;
+  if(n===0){alert('还没有填写任何一组');return}
+  if(n<total && !confirm(`还有 ${total-n} 组未填，仍要提交吗？`)) return;
+  const btn=$('#submitBtn'); btn.disabled=true; btn.textContent='提交中…';
+  try{
+    const res=await fetch(PB+'/api/collections/submissions/records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:task.id,contributor:contributor,display_name:name,answers:answers,client_updated:new Date().toISOString(),source:'web',user_agent:navigator.userAgent})});
+    if(!res.ok) throw new Error(await res.text());
+    const rec=await res.json();
+    submitted=true; localStorage.setItem('vsearch_submitted_'+task.task_id+'_'+contributor,'1');
+    $('#modalTitle').textContent='提交成功'; $('#modalHint').textContent='提交编号：'+rec.id+'。管理员后台已经收到；如需修改可重新提交。'; $('#modalText').value=resultText(); $('#modal').classList.add('open');
+    refresh();
+  }catch(e){alert('提交失败：'+e.message)}finally{btn.disabled=false; btn.textContent=submitted?'重新提交':'提交'}
+};
+loadTasks().catch(e=>{$('#sections').innerHTML=`<div class="loading">加载失败：${esc(e.message)}<br><br>请确认任务链接正确，或联系管理员。</div>`});
+</script>
+</body>
+</html>
